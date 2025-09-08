@@ -1,0 +1,18 @@
+# Tomcat
+server:
+  port: 8080
+
+# Spring
+spring:
+  application:
+    # 应用名称
+    name: yanfayun-screen
+  profiles:
+    # 环境配置
+    active:
+  datasource:
+    url: jdbc:mysql://172.16.10.5:3306 yfxn?useSSL=false&serverTimezone=UTC
+    username: root
+    password: r%RRDKX2u
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
