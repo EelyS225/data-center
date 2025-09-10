@@ -13,7 +13,9 @@ import java.math.BigDecimal;
 import java.text.DecimalFormat;
 
 import java.sql.*;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -57,16 +59,18 @@ public class YanFaYunScreen extends BaseController {
 
     /**
      * 中间饼图两侧信息概览
+     *
      * @return
      */
     @GetMapping("/test")
     @ResponseBody
-    public AjaxResult test(){
-      return successData(200, "哈哈哈哈哈");
+    public AjaxResult test() {
+        return successData(200, "哈哈哈哈哈");
     }
 
     /**
      * 人员情况接口
+     *
      * @return AjaxResult
      */
     @GetMapping("/personnelStatus")
@@ -80,6 +84,7 @@ public class YanFaYunScreen extends BaseController {
             public String gw;
             public int rs;
             public double percent;
+
             public GwStat(String gw, int rs, double percent) {
                 this.gw = gw;
                 this.rs = rs;
@@ -122,6 +127,7 @@ public class YanFaYunScreen extends BaseController {
 
     /**
      * 项目概况接口
+     *
      * @return AjaxResult
      */
     @GetMapping("/projectOverview")
@@ -216,7 +222,7 @@ public class YanFaYunScreen extends BaseController {
     }
 
     /**
-     *项目进度信息概况
+     * 项目进度信息概况
      */
     @GetMapping("/projectPerformance")
     @ResponseBody
@@ -248,7 +254,7 @@ public class YanFaYunScreen extends BaseController {
 
                     // 1. 开发进度 = （工作项完成率）x 100%
                     if (avgPlannedProgress != 0) {
-                        performance.setDevProgressRatio((avgWorkCompletion)* 100);
+                        performance.setDevProgressRatio((avgWorkCompletion) * 100);
                     }
 
                     // 2. 成本进度 = (ΣEV/ΣAC) x 100%
@@ -367,7 +373,6 @@ public class YanFaYunScreen extends BaseController {
             return AjaxResult.success("统计成功").put("data", resultMap);
 
 
-
         } catch (SQLException e) {
             e.printStackTrace();
             return error("数据库查询异常: " + e.getMessage());
@@ -375,39 +380,144 @@ public class YanFaYunScreen extends BaseController {
     }
 
 
+    private static Statement state() {
+        // 数据库连接信息
+        String url = "jdbc:mysql://172.16.10.5:3306/yfxn?useSSL=false&serverTimezone=UTC";
+        String username = "root";
+        String password = "r%RRDKX2u";
 
+        Connection connection = null;
+        Statement statement = null;
 
+        // 加载 JDBC 驱动
+        try {
+            Class.forName("com.mysql.cj.jdbc.Driver");
+        } catch (ClassNotFoundException e) {
+            throw new RuntimeException(e);
+        }
 
-    private static Statement state(){
-    // 数据库连接信息
-    String url = "jdbc:mysql://172.16.10.5:3306/yfxn?useSSL=false&serverTimezone=UTC";
-    String username = "root";
-    String password = "r%RRDKX2u";
+        // 建立数据库连接
+        try {
+            connection = DriverManager.getConnection(url, username, password);
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
 
-    Connection connection = null;
-    Statement statement = null;
+        // 创建 Statement 对象
+        try {
+            statement = connection.createStatement();
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
 
-    // 加载 JDBC 驱动
-    try {
-      Class.forName("com.mysql.cj.jdbc.Driver");
-    } catch (ClassNotFoundException e) {
-      throw new RuntimeException(e);
+        return statement;
     }
+/*
+getavgprojectPerformance方法用来读取每个部门平均的cv和sv
+by eely
+2025/9/10
+ */
 
-    // 建立数据库连接
-    try {
-      connection = DriverManager.getConnection(url, username, password);
-    } catch (SQLException e) {
-      throw new RuntimeException(e);
+    @GetMapping("/GetavgprojectPerformance")
+    @ResponseBody
+    public AjaxResult getavgprojectPerformance() {
+        try (Statement statement = state()) {
+             class avgprojectcvsv {
+
+                private double cv;
+                private double sv;
+
+                // 无参构造（Jackson 反序列化需要）
+                public avgprojectcvsv() {}
+
+                // 全参构造（可选）
+                public avgprojectcvsv( double cv, double sv) {
+
+                    this.cv = cv;
+                    this.sv = sv;
+                }
+
+                public double getCv() { return cv; }
+                public void setCv(double cv) { this.cv = cv; }
+
+                public double getSv() { return sv; }
+                public void setSv(double sv) { this.sv = sv; }
+            }
+            Map<String, avgprojectcvsv> ResultMap = new LinkedHashMap<>();
+            String sql = "SELECT " +  // SELECT 后加空格
+                    "xmgsbm As name, " +  // 列后加空格
+                    "AVG(cv) AS avg_cv, " +  // 列后加空格
+                    "AVG(sv) AS avg_sv " +  // 最后一列后加空格（避免与 FROM 连接）
+                    "FROM xmxxmx " +  // FROM 前加空格
+                    "GROUP BY xmgsbm";  // GROUP BY 前加空格
+            try (ResultSet resultSet = statement.executeQuery(sql)) {
+                while (resultSet.next()) {
+                    String name = resultSet.getString("name");
+                    double cv = resultSet.getDouble("avg_cv");
+                    double sv = resultSet.getDouble("avg_sv");
+                    avgprojectcvsv result=new avgprojectcvsv();
+                    result.cv = cv;
+                    result.sv = sv;
+                    ResultMap.put(name, result);
+                }
+                return AjaxResult.success("统计成功").put("data", ResultMap);
+            }
+
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return error("数据库查询异常: " + e.getMessage());
+        }
     }
+    /*
+       此方法用来获取所有项目的云id和cv，sv
+       by eely
+       2025/9/10
+     */
+    @GetMapping("/Getallcvsv")
+    @ResponseBody
+    public AjaxResult getallcvsv() {
+        class Result {
+            private int code;
+            private double cv;
+            private double sv;
+            public Result() {}
+            public Result(int code, double cv, double sv) {
+                this.code = code;
+                this.cv = cv;
+                this.sv = sv;
+            }
 
-    // 创建 Statement 对象
-    try {
-      statement = connection.createStatement();
-    } catch (SQLException e) {
-      throw new RuntimeException(e);
+            public int getCode() { return code; }
+            public void setCode(int code) { this.code = code; }
+
+            public double getCv() { return cv; }
+            public void setCv(double cv) { this.cv = cv; }
+
+            public double getSv() { return sv; }
+            public void setSv(double sv) { this.sv = sv; }
+        }
+        /*
+        创建容器存储结果
+         */
+        List<Result> resultList = new ArrayList<>();
+        try(Statement state= state()){
+            String sql="SELECT "+"yfyxmid As code, "+"cv As cv, "+"sv As sv "+"FROM xmxxmx";
+            try(ResultSet resultSet=state.executeQuery(sql)){
+                while(resultSet.next()){
+                 int code=resultSet.getInt("code");
+                 double cv=resultSet.getDouble("cv");
+                 double sv=resultSet.getDouble("sv");
+                 Result result=new Result(code,cv,sv);;
+                 resultList.add(result);
+
+                }
+            }
+            return AjaxResult.success("所以项目进度统计成功").put("data", resultList);
+        }
+        catch(SQLException e){
+            e.printStackTrace();
+            return error("数据库查询异常: " + e.getMessage());
+        }
     }
-
-    return statement;
-  }
 }
+

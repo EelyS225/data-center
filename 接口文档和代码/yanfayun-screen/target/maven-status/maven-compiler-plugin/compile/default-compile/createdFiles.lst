@@ -1,8 +1,0 @@
-org\dromara\bi\RuoYiBiApplication.class
-org\dromara\bi\controller\YanFaYunScreen$1GwStat.class
-org\dromara\bi\controller\BaseController.class
-org\dromara\bi\controller\YanFaYunScreen.class
-org\dromara\bi\domain\AjaxResult.class
-org\dromara\bi\controller\BaseController$MyDateEditor.class
-org\dromara\bi\domain\AchievementSummary.class
-org\dromara\bi\domain\ProjectPerformance.class
