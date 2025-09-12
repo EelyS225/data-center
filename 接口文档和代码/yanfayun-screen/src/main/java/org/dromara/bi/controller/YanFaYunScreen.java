@@ -473,9 +473,9 @@ by eely
        by eely
        2025/9/10
      */
-    @GetMapping("/Getallcvsv")
+    @GetMapping("/GetallCorcvsv")
     @ResponseBody
-    public AjaxResult getallcvsv() {
+    public AjaxResult getallCorcvsv() {
         class Result {
             private int code;
             private double cv;
@@ -501,7 +501,7 @@ by eely
          */
         List<Result> resultList = new ArrayList<>();
         try(Statement state= state()){
-            String sql="SELECT "+"yfyxmid As code, "+"cv As cv, "+"sv As sv "+"FROM xmxxmx";
+            String sql="SELECT "+"yfyxmid As code, "+"cv As cv, "+"sv As sv "+"FROM xmxxmx "+"where cv>=0 AND sv>=0";
             try(ResultSet resultSet=state.executeQuery(sql)){
                 while(resultSet.next()){
                  int code=resultSet.getInt("code");
@@ -519,5 +519,52 @@ by eely
             return error("数据库查询异常: " + e.getMessage());
         }
     }
+    @GetMapping("/GetallInccvsv")
+    @ResponseBody
+    public AjaxResult getallInccvsv() {
+        class Result {
+            private int code;
+            private double cv;
+            private double sv;
+            public Result() {}
+            public Result(int code, double cv, double sv) {
+                this.code = code;
+                this.cv = cv;
+                this.sv = sv;
+            }
+
+            public int getCode() { return code; }
+            public void setCode(int code) { this.code = code; }
+
+            public double getCv() { return cv; }
+            public void setCv(double cv) { this.cv = cv; }
+
+            public double getSv() { return sv; }
+            public void setSv(double sv) { this.sv = sv; }
+        }
+        /*
+        创建容器存储结果
+         */
+        List<Result> resultList = new ArrayList<>();
+        try(Statement state= state()){
+            String sql="SELECT "+"yfyxmid As code, "+"cv As cv, "+"sv As sv "+"FROM xmxxmx "+"where cv<0 or sv<0";
+            try(ResultSet resultSet=state.executeQuery(sql)){
+                while(resultSet.next()){
+                    int code=resultSet.getInt("code");
+                    double cv=resultSet.getDouble("cv");
+                    double sv=resultSet.getDouble("sv");
+                    Result result=new Result(code,cv,sv);;
+                    resultList.add(result);
+
+                }
+            }
+            return AjaxResult.success("所以项目进度统计成功").put("data", resultList);
+        }
+        catch(SQLException e){
+            e.printStackTrace();
+            return error("数据库查询异常: " + e.getMessage());
+        }
+    }
 }
+
 
